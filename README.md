@@ -132,6 +132,7 @@ To watch the engine work: `adb logcat -s GestureScroll`.
 ## Privacy
 
 - Camera frames are processed on the phone only. Nothing is stored or sent anywhere.
+- This fork has no internet permission, so Android itself keeps it offline. It can't draw over other apps either.
 - The accessibility permission is used only to perform the gestures and to find photo carousels to scroll.
 
 ## Repo layout

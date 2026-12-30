@@ -15,7 +15,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.lterckski.dumscrl.aire",
-      "versionCode": 3
+      "versionCode": 3,
+      "blockedPermissions": [
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -24,7 +28,8 @@
       "android"
     ],
     "plugins": [
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withoutGoogleStats"
     ]
   }
 }

@@ -24,6 +24,15 @@ jobs:
         working-directory: android
       - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
         working-directory: android
+      # The finished APK itself must not be able to go online or draw over other apps.
+      - run: |
+          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          A=android/app/build/outputs/apk/release/app-release.apk
+          "$T" dump permissions $A | tee perms.txt
+          "$T" dump xmltree --file AndroidManifest.xml $A > manifest.txt
+          grep -q 'android.permission.CAMERA' perms.txt
+          ! grep -E 'permission\.(INTERNET|SYSTEM_ALERT_WINDOW)' perms.txt || exit 1
+          ! grep TransportBackendDiscovery manifest.txt || exit 1
       - run: |
           cp android/app/build/outputs/apk/release/app-release.apk dumscrl-aire.apk
           gh release create "aire-${{ github.run_number }}" dumscrl-aire.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "dumscrl aire ${{ github.run_number }}" --notes "Personal test build."
