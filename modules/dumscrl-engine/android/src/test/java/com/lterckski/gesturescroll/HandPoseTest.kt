@@ -38,8 +38,8 @@ class HandPoseTest {
     @Test fun signs() {
         assertEquals(Gesture.SWIPE_UP, hand(true, false, false, false).pose)
         assertEquals(Gesture.SWIPE_DOWN, hand(true, true, false, false).pose)
-        assertEquals(Gesture.SWIPE_LEFT, hand(true, true, true, false).pose)
-        assertEquals(Gesture.SWIPE_RIGHT, hand(true, true, true, true).pose)
+        assertEquals(Gesture.AUTO_SCROLL, hand(true, true, true, false).pose)
+        assertEquals(Gesture.SWIPE_LEFT, hand(true, true, true, true).pose)
         assertEquals(Gesture.THUMBS_UP, hand(false, false, false, false, thumb = "up").pose)
     }
 
@@ -61,7 +61,7 @@ class HandPoseTest {
 
     @Test fun fingerCountsSurviveATurnedHand() {
         assertEquals(Gesture.SWIPE_DOWN, hand(true, true, false, false, turnDeg = 40.0).pose)
-        assertEquals(Gesture.SWIPE_LEFT, hand(true, true, true, false, turnDeg = -50.0).pose)
+        assertEquals(Gesture.AUTO_SCROLL, hand(true, true, true, false, turnDeg = -50.0).pose)
     }
 
     @Test fun relaxedThumbCurledSidewaysIsNotThumbLeft() {
@@ -70,8 +70,8 @@ class HandPoseTest {
 
     @Test fun modesDontShareSigns() {
         for (g in Gesture.values()) assertEquals(true, signAllowed("signs", g))
-        assertEquals(listOf(Gesture.SWIPE_LEFT, Gesture.SWIPE_RIGHT, Gesture.THUMBS_UP),
-            listOf(Gesture.SWIPE_UP, Gesture.SWIPE_DOWN, Gesture.SWIPE_LEFT, Gesture.SWIPE_RIGHT, Gesture.THUMBS_UP, Gesture.PHOTO_NEXT, Gesture.PHOTO_PREV)
+        assertEquals(listOf(Gesture.AUTO_SCROLL, Gesture.SWIPE_LEFT, Gesture.THUMBS_UP),
+            listOf(Gesture.SWIPE_UP, Gesture.SWIPE_DOWN, Gesture.AUTO_SCROLL, Gesture.SWIPE_LEFT, Gesture.THUMBS_UP, Gesture.PHOTO_NEXT, Gesture.PHOTO_PREV)
                 .filter { signAllowed("flicks", it) })
     }
 
@@ -82,13 +82,13 @@ class HandPoseTest {
             val n = f.count { it }
             if (n != 3 && n != 4) continue
             val shape = hand(f[1], f[2], f[3], f[4], thumb = if (f[0]) "out" else "tucked")
-            assertEquals("fingers $f", if (n == 3) Gesture.SWIPE_LEFT else Gesture.SWIPE_RIGHT, shape.pose)
+            assertEquals("fingers $f", if (n == 3) Gesture.AUTO_SCROLL else Gesture.SWIPE_LEFT, shape.pose)
         }
     }
 
     @Test fun peaceNeedsTheThumbTuckedAndAllFiveIsOpenPalm() {
         assertEquals(Gesture.SWIPE_DOWN, hand(true, true, false, false).pose)
-        assertEquals(Gesture.SWIPE_LEFT, hand(true, true, false, false, thumb = "out").pose) // thumb raised = three
+        assertEquals(Gesture.AUTO_SCROLL, hand(true, true, false, false, thumb = "out").pose) // thumb raised = three
         assertEquals("open palm", hand(true, true, true, true, thumb = "out").name)
     }
 

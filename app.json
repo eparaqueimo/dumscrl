@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "dumscrl",
+    "name": "dumscrl aire",
     "slug": "dumscrl",
     "version": "1.0.1",
     "orientation": "portrait",
@@ -14,8 +14,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.lterckski.dumscrl",
-      "versionCode": 2
+      "package": "com.lterckski.dumscrl.aire",
+      "versionCode": 3
     },
     "web": {
       "favicon": "./assets/favicon.png"

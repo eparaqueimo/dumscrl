@@ -1,7 +1,7 @@
 import { requireNativeModule, requireNativeView, type EventSubscription } from 'expo';
 import type { ViewProps } from 'react-native';
 
-export type Mode = 'signs' | 'flicks' | 'head' | 'signs+head';
+export type Mode = 'signs' | 'air' | 'flicks' | 'head' | 'signs+head';
 export type FlickMeter = { speed: number; threshold: number; cooldownLeft: number; cooldown: number; last: string | null; at: number };
 export type ThemePref = 'system' | 'light' | 'dark';
 
@@ -29,6 +29,12 @@ interface DumscrlEngineNative {
   setSignEnabled(gesture: string, on: boolean): void;
   getFlickCooldown(): number;
   setFlickCooldown(ms: number): void;
+  /** Air touch: screen heights the page moves per palm-length of finger movement. */
+  getAirGain(): number;
+  setAirGain(v: number): void;
+  /** Steady scrolling: screen heights a second. Used the next time it starts. */
+  getAutoSpeed(): number;
+  setAutoSpeed(v: number): void;
 }
 
 export const Engine = requireNativeModule<DumscrlEngineNative>('DumscrlEngine');

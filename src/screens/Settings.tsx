@@ -31,10 +31,25 @@ export function Settings({ engine }: { engine: EngineApi }) {
         <Press onPress={() => setMode('signs')} scaleTo={0.98} accessibilityRole="radio" accessibilityState={{ checked: state.mode === 'signs' }}>
           <Row first label="Hand signs" detail="Hold up a sign to scroll, like or flip photos." right={state.mode === 'signs' ? <Ionicons name="checkmark" size={22} color={c.accent} /> : null} />
         </Press>
+        <Press onPress={() => setMode('air')} scaleTo={0.98} accessibilityRole="radio" accessibilityState={{ checked: state.mode === 'air' }}>
+          <Row label="Air touch" detail="Your raised index finger touches the screen from a distance: the page follows it and stops when it stops. Fold it to let go. The other signs still work." right={state.mode === 'air' ? <Ionicons name="checkmark" size={22} color={c.accent} /> : null} />
+        </Press>
         <Press onPress={() => setMode('flicks')} scaleTo={0.98} accessibilityRole="radio" accessibilityState={{ checked: state.mode === 'flicks' }}>
           <Row label="Flicks" detail="Fingers up and flick for videos, hand sideways and flick for photos. Index for next, index and middle for previous. Like, three, four and the palm pause stay as signs." right={state.mode === 'flicks' ? <Ionicons name="checkmark" size={22} color={c.accent} /> : null} />
         </Press>
       </Card>
+
+      <SectionLabel>Slow scrolling</SectionLabel>
+      <SliderCard label="Speed" min={0.02} max={0.3} step={0.01} initial={Engine.getAutoSpeed} save={Engine.setAutoSpeed}
+        note="Three fingers start it. Three fingers again, an open palm or a touch stop it. A new speed counts from the next start." />
+
+      {state.mode === 'air' && (
+        <>
+          <SectionLabel>Air touch</SectionLabel>
+          <SliderCard label="Sensitivity" min={0.1} max={0.8} step={0.05} initial={Engine.getAirGain} save={Engine.setAirGain}
+            note="Higher moves the page further for the same finger movement." />
+        </>
+      )}
 
       {state.mode === 'flicks' && (
         <>
@@ -96,6 +111,32 @@ export function Settings({ engine }: { engine: EngineApi }) {
         <Row first label="dumscrl" detail="Hand tracking runs on the phone. Nothing is recorded or sent." right={<Text style={[type.footnote, { color: c.secondary }]}>1.0</Text>} />
       </Card>
     </Page>
+  );
+}
+
+function SliderCard(p: { label: string; min: number; max: number; step: number; initial: () => number; save: (v: number) => void; note: string }) {
+  const c = useColors();
+  const [value, setValue] = useState(p.initial);
+  return (
+    <Card style={styles.sliderCard}>
+      <View style={styles.sliderHead}>
+        <Text style={[type.body, { color: c.text }]}>{p.label}</Text>
+        <Text style={[type.body, { color: c.secondary, fontVariant: ['tabular-nums'] }]}>{Math.round(value * 100)}</Text>
+      </View>
+      <Slider
+        minimumValue={p.min}
+        maximumValue={p.max}
+        step={p.step}
+        value={value}
+        onValueChange={setValue}
+        onSlidingComplete={(v) => p.save(v)}
+        minimumTrackTintColor={c.accent}
+        maximumTrackTintColor={c.separator}
+        thumbTintColor={c.accent}
+        accessibilityLabel={p.label}
+      />
+      <Text style={[type.footnote, { color: c.secondary }]}>{p.note}</Text>
+    </Card>
   );
 }
 

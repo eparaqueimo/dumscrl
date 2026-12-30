@@ -67,6 +67,11 @@ class DumscrlEngineModule : Module() {
     Function("getFlickCooldown") { GestureService.flickCooldownMs(context) }
     Function("setFlickCooldown") { ms: Long -> GestureService.setFlickCooldownMs(context, ms.coerceIn(300, 2000)) }
 
+    Function("getAirGain") { GestureService.airGain(context) }
+    Function("setAirGain") { v: Float -> GestureService.setAirGain(context, v.coerceIn(0.1f, 1f)) }
+    Function("getAutoSpeed") { GestureService.autoSpeed(context) }
+    Function("setAutoSpeed") { v: Float -> GestureService.setAutoSpeed(context, v.coerceIn(0.02f, 0.4f)) }
+
     Function("isPaused") { GestureService.isPaused }
     AsyncFunction("setPaused") { paused: Boolean -> GestureService.setPaused(paused) }.runOnQueue(Queues.MAIN)
 

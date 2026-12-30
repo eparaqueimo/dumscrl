@@ -9,7 +9,7 @@ import { radius, space, type, useColors } from '../theme';
 export function Signs({ current, mode }: { current: string; mode: Mode }) {
   const c = useColors();
   const flicks = mode === 'flicks';
-  const signs = SIGNS.filter((s) => !flicks || s.inFlicks);
+  const signs = SIGNS.filter((s) => (flicks ? s.inFlicks : mode !== 'air' || s.key !== 'point'));
   const [off, setOff] = useState(() => new Set(Engine.getDisabledSigns()));
   const toggle = (gesture: string, on: boolean) => {
     Engine.setSignEnabled(gesture, on);
@@ -22,6 +22,11 @@ export function Signs({ current, mode }: { current: string; mode: Mode }) {
   };
   return (
     <Page title="Signs" subtitle="Hold a sign still for a moment. To repeat it, change the sign or drop your hand, then show it again.">
+      {mode === 'air' && (
+        <Card>
+          <Row first label="☝️   Index finger up" detail="Touches the screen: move it and the page follows. Fold it to let go, then raise it again to keep going." />
+        </Card>
+      )}
       {flicks && (
         <>
           <SectionLabel>Flicks</SectionLabel>

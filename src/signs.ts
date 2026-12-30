@@ -4,14 +4,14 @@
  * the others are done by flicking there (the engine's signAllowed in HandPose.kt).
  */
 export const SIGNS = [
-  { key: 'point', gesture: 'SWIPE_UP', emoji: '☝️', name: 'Index finger up', does: 'Next video', inFlicks: false },
-  { key: 'peace', gesture: 'SWIPE_DOWN', emoji: '✌️', name: 'Peace, thumb tucked', does: 'Previous video', inFlicks: false },
+  { key: 'point', gesture: 'SWIPE_UP', emoji: '☝️', name: 'Index finger up', does: 'Next post, centred', inFlicks: false },
+  { key: 'peace', gesture: 'SWIPE_DOWN', emoji: '✌️', name: 'Peace, thumb tucked', does: 'Previous post, centred', inFlicks: false },
   { key: 'thumbs up', gesture: 'THUMBS_UP', emoji: '👍', name: 'Thumbs up', does: 'Like', inFlicks: true },
   { key: 'thumb left', gesture: 'PHOTO_NEXT', emoji: '👈', name: 'Thumb out to your left', does: 'Next photo', inFlicks: false },
   { key: 'pinky', gesture: 'PHOTO_PREV', emoji: '🤙', name: 'Pinky out sideways', does: 'Previous photo', inFlicks: false },
-  { key: 'three', gesture: 'SWIPE_LEFT', emoji: '🤟', name: 'Any three fingers', does: 'Next app', inFlicks: true },
-  { key: 'four', gesture: 'SWIPE_RIGHT', emoji: '🖖', name: 'Any four fingers', does: 'Previous app', inFlicks: true },
-  { key: 'open palm', gesture: 'TOGGLE', emoji: '✋', name: 'Open palm, hold 2 s', does: 'Pause or resume', inFlicks: true },
+  { key: 'three', gesture: 'AUTO_SCROLL', emoji: '🤟', name: 'Any three fingers', does: 'Start or stop slow scrolling', inFlicks: true },
+  { key: 'four', gesture: 'SWIPE_LEFT', emoji: '🖖', name: 'Any four fingers', does: 'Next app', inFlicks: true },
+  { key: 'open palm', gesture: 'TOGGLE', emoji: '✋', name: 'Open palm, hold 2 s', does: 'Pause or resume. Stops slow scrolling at once', inFlicks: true },
 ] as const;
 
 /**

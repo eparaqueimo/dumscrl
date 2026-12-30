@@ -10,22 +10,32 @@
 
 dumscrl is an Android app for scrolling while your hands are busy (or greasy, because you're eating). The front camera watches your hand, MediaPipe hand tracking reads which sign you're making, and an Accessibility Service turns that sign into a swipe, a like, a photo flip or an app switch.
 
+## What this fork adds
+
+- **Centred posts.** In a feed, next and previous stop with the photo or video in the middle of the screen instead of moving a fixed distance. In Instagram stories they tap the edge for the next or previous story.
+- **Slow scrolling.** Three fingers start it; three fingers again, an open palm or a touch on the screen stop it. Speed is in Settings. Three fingers no longer mean "next app"; four do.
+- **Air touch**, a third mode in Settings. The raised index finger acts as a finger on the glass: the page follows it both ways and stops when it stops. Fold the finger to let go. Sensitivity is in Settings.
+
+It has its own app id (`com.lterckski.dumscrl.aire`), so it installs next to the original. `.github/workflows/apk.yml` builds the APK on GitHub.
+
+Finding posts depends on Instagram's internal view names (`MEDIA_IDS` in `GestureAccessibilityService.kt`), which can change. `adb logcat -s GestureScroll` shows what was found.
+
 ## Signs
 
 | Sign | | Does |
 | --- | --- | --- |
-| Index finger up | ☝️ | Next video |
-| Peace, thumb tucked | ✌️ | Previous video |
+| Index finger up | ☝️ | Next post |
+| Peace, thumb tucked | ✌️ | Previous post |
 | Thumbs up | 👍 | Like |
 | Thumb out to your left | 👈 | Next photo |
 | Pinky out sideways | 🤙 | Previous photo |
-| Any three fingers (thumb counts) | 🤟 | Next app |
-| Any four fingers (thumb counts) | 🖖 | Previous app |
+| Any three fingers (thumb counts) | 🤟 | Start or stop slow scrolling |
+| Any four fingers (thumb counts) | 🖖 | Next app |
 | Open palm, hold 2 s | ✋ | Pause or resume |
 
 - Each sign has an on/off switch on the Signs tab. A switched-off sign does nothing, in either mode.
 - A sign fires once you've held it still for about 1/3 second; a sign your hand only passes through while turning doesn't count. To fire the same sign again, lower your hand or change to another sign first.
-- "Next app" and "Previous app" cycle through Facebook, Instagram and TikTok, whichever of them are installed.
+- "Next app" cycles through Facebook, Instagram and TikTok, whichever of them are installed.
 - **The Camera tab is a practice area.** It shows what the camera sees, the tracked hand and the sign it reads ("Would do: Next video"), but it never acts on the phone.
 - **Real control** starts only when you tap **Start** on Home and then switch to another app. While the Camera tab is open, signs don't act on anything, even with Start on.
 

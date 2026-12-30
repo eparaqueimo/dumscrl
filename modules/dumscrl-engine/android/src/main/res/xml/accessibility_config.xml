@@ -2,6 +2,7 @@
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
+    android:accessibilityFlags="flagDefault|flagReportViewIds"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:description="@string/accessibility_description" />

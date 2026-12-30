@@ -4,7 +4,7 @@ import kotlin.math.abs
 
 enum class Gesture {
     NOD, DOUBLE_NOD, TILT_LEFT, TILT_RIGHT, // head
-    SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT, THUMBS_UP, PHOTO_NEXT, PHOTO_PREV, // hand
+    SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT, THUMBS_UP, PHOTO_NEXT, PHOTO_PREV, AUTO_SCROLL, // hand
     TOGGLE, // pause/resume, from either
 }
 

@@ -51,7 +51,7 @@ class GestureService : LifecycleService() {
         /** Main thread. */
         fun setPaused(p: Boolean) {
             val s = instance ?: return
-            if (s.paused != p) { s.paused = p; s.publish(if (p) "Paused" else "Resumed") }
+            if (s.paused != p) { s.paused = p; if (p) GestureAccessibilityService.instance?.stopTouch(); s.publish(if (p) "Paused" else "Resumed") }
         }
         /** Set by the visible activity: each frame, its hand points (x0,y0,x1,y1… in frame pixels) and live numbers. */
         var previewListener: ((Int, Int, FloatArray?, String) -> Unit)? = null
@@ -74,11 +74,24 @@ class GestureService : LifecycleService() {
             c.getSharedPreferences("settings", MODE_PRIVATE).edit().putLong("flickCooldownMs", ms).apply()
             instance?.flicks?.cooldownMs = ms
         }
+        /** Air touch: screen heights per palm of finger movement. */
+        fun airGain(c: Context) = c.getSharedPreferences("settings", MODE_PRIVATE).getFloat("airGain", 0.35f)
+        fun setAirGain(c: Context, v: Float) {
+            c.getSharedPreferences("settings", MODE_PRIVATE).edit().putFloat("airGain", v).apply()
+            instance?.air?.gain = v
+        }
+        /** Steady scrolling: screen heights a second. */
+        fun autoSpeed(c: Context) = c.getSharedPreferences("settings", MODE_PRIVATE).getFloat("autoSpeed", 0.08f)
+        fun setAutoSpeed(c: Context, v: Float) = c.getSharedPreferences("settings", MODE_PRIVATE).edit().putFloat("autoSpeed", v).apply()
+        /** Main thread: a real touch ended the steady scrolling. */
+        fun autoScrollStopped() { instance?.publish("Scrolling stopped") }
+        private const val PALM_STOP_MS = 300L
+        private const val AIR_SIGN_PAUSE_MS = 600L
         @Volatile private var instance: GestureService? = null
         /** The visible activity's PreviewView; the camera shows straight into it, without waiting for detection. */
         var previewSurface: Preview.SurfaceProvider? = null
             set(value) { field = value; instance?.preview?.setSurfaceProvider(value) } // main thread
-        val MODES = listOf("signs", "flicks", "head", "signs+head")
+        val MODES = listOf("signs", "air", "flicks", "head", "signs+head")
         fun mode(c: Context) = c.getSharedPreferences("settings", MODE_PRIVATE).getString("mode", null).takeIf { it in MODES } ?: "signs"
         /** Wrist, knuckles, thumb tip and fingertips: what has to hold still for a sign to fire. */
         private const val FLICK_SIGN_PAUSE_MS = 1500L
@@ -92,6 +105,10 @@ class GestureService : LifecycleService() {
     private lateinit var mode: String
     private val handDetector = HandDetector()
     private val flicks by lazy { FlickDetector(cooldownMs = flickCooldownMs(this)) }
+    private val air by lazy { AirTouch(gain = airGain(this)) }
+    private var lastAirAt = -AIR_SIGN_PAUSE_MS
+    private var palmSince = -1L
+    private var palmStopped = false // this palm already stopped the scrolling; it shouldn't pause as well
     private var meterAt = 0L
     private var lastFlickPoseAt = -FLICK_SIGN_PAUSE_MS
     private var faces: FaceLandmarker? = null
@@ -206,7 +223,7 @@ class GestureService : LifecycleService() {
 
     private fun handGesture(lm: HandLandmarker, mp: MPImage, t: Long, w: Float, h: Float): Gesture? {
         val hand = lm.detectForVideo(mp, t).landmarks().firstOrNull()
-        if (hand == null) { handDetector.lost(); lastHand = "no hand"; lastPoints = null; return null }
+        if (hand == null) { handDetector.lost(); palmSince = -1; palmStopped = false; airMove(air.lost(t)); lastHand = "no hand"; lastPoints = null; return null }
         val px = FloatArray(21) { hand[it].x() * w }
         val py = FloatArray(21) { hand[it].y() * h }
         lastPoints = FloatArray(42) { if (it % 2 == 0) px[it / 2] else py[it / 2] }
@@ -218,8 +235,25 @@ class GestureService : LifecycleService() {
         val flickFingers = if (mode == "flicks") shape.flickFingers(sideways = !upright) else null
         if (flickFingers != null) lastFlickPoseAt = t
         // In flicks mode, no signs while flicking: between flicks the resting hand reads as thumbs up or three/four.
-        val pose = if (flickFingers != null || (mode == "flicks" && t - lastFlickPoseAt < FLICK_SIGN_PAUSE_MS)) null
+        val pose = if (flickFingers != null || (mode == "flicks" && t - lastFlickPoseAt < FLICK_SIGN_PAUSE_MS) ||
+            (mode == "air" && t - lastAirAt < AIR_SIGN_PAUSE_MS)) null
             else shape.pose?.takeIf { signAllowed(mode, it) && it.name !in disabledSigns }
+        if (mode == "air") {
+            // Folding the finger pulls the tip down before it stops counting as "point"; from there on it doesn't move the screen.
+            val straight = hypot(px[8] - px[0], py[8] - py[0]) > hypot(px[6] - px[0], py[6] - py[0]) * 1.2f
+            val pointing = shape.flickFingers(sideways = false) == 1
+            if (pointing) lastAirAt = t
+            airMove(air.feed(t, px[8], py[8], minOf(palm, h / 5), pointing && straight))
+        }
+        // An open palm stops steady scrolling quickly; held on, it doesn't go on to pause.
+        if (shape.name != "open palm") { palmSince = -1; palmStopped = false }
+        else {
+            if (palmSince < 0) palmSince = t
+            if (!practice && !palmStopped && t - palmSince >= PALM_STOP_MS && GestureAccessibilityService.instance?.autoScrolling == true) {
+                palmStopped = true
+                mainExecutor.execute { GestureAccessibilityService.instance?.stopAuto(); publish("Scrolling stopped") }
+            }
+        }
         val cx = (px[0] + px[5] + px[9] + px[17]) / 4
         val cy = (py[0] + py[5] + py[9] + py[17]) / 4
         lastHand = "hand: ${when (flickFingers) { 1 -> "point"; 2 -> "peace"; else -> shape.name }} (${shape.fingers} fingers${if (shape.thumbOut) " + thumb" else ""}) palm=${palm.toInt()}px at ${cx.toInt()},${cy.toInt()}"
@@ -230,7 +264,12 @@ class GestureService : LifecycleService() {
         if (practice) Log.d("GestureScrollHand", "${shape.name} ${fingerReadout(px, py)}" + // tuning: adb logcat -s GestureScrollHand
             if (mode == "flicks") " | ${if (upright) "UP" else "SIDE"} f=$flickFingers speed ${"%.1f".format(flicks.speed)} wait ${(flicks.cooldownUntil - t).coerceAtLeast(0)} reverseOk=${flicks.reverseReady} flick=$flick" +
                 (if (flick != null) " dx=${"%.2f".format(flicks.lastDx)} dy=${"%.2f".format(flicks.lastDy)}" else "") else "")
-        return flick ?: handDetector.feed(t, cx, cy, unit, shape.open, pose, keys)?.takeIf { it.name !in disabledSigns }
+        return flick ?: handDetector.feed(t, cx, cy, unit, shape.open && !palmStopped, pose, keys)?.takeIf { it.name !in disabledSigns }
+    }
+
+    private fun airMove(m: AirTouch.Move?) {
+        if (m == null || practice || paused) return
+        mainExecutor.execute { GestureAccessibilityService.instance?.airMove(m.dx, m.dy, m.down) }
     }
 
     private fun headGesture(lm: FaceLandmarker, mp: MPImage, t: Long, w: Float, h: Float): Gesture? {
@@ -251,17 +290,21 @@ class GestureService : LifecycleService() {
         if (paused && g != Gesture.TOGGLE) return
         val label = label(g)
         mainExecutor.execute {
+            val phone = GestureAccessibilityService.instance
+            if (g == Gesture.AUTO_SCROLL && phone?.autoScrolling == true) { phone.stopAuto(); publish("Scrolling stopped"); return@execute }
+            if (g == Gesture.TOGGLE && paused) phone?.stopTouch()
             publish(label)
             if (g == Gesture.TOGGLE) Toast.makeText(this, if (paused) "dumscrl paused" else "dumscrl resumed", Toast.LENGTH_SHORT).show()
-            else GestureAccessibilityService.instance?.perform(g)
+            else phone?.perform(g)
         }
     }
 
     private fun label(g: Gesture) = when (g) {
-            Gesture.SWIPE_UP -> "Next video"
-            Gesture.SWIPE_DOWN -> "Previous video"
+            Gesture.SWIPE_UP -> "Next post"
+            Gesture.SWIPE_DOWN -> "Previous post"
             Gesture.SWIPE_LEFT -> "Next app"
             Gesture.SWIPE_RIGHT -> "Previous app"
+            Gesture.AUTO_SCROLL -> "Steady scrolling"
             Gesture.THUMBS_UP -> "Like"
             Gesture.PHOTO_NEXT -> "Next photo (swipe left)"
             Gesture.PHOTO_PREV -> "Previous photo (swipe right)"
@@ -305,6 +348,7 @@ class GestureService : LifecycleService() {
 
     override fun onDestroy() {
         instance = null
+        GestureAccessibilityService.instance?.stopTouch()
         status = "Stopped"
         listener?.invoke(status)
         // Null them too: frames already queued behind this would otherwise run on a closed landmarker (native crash).

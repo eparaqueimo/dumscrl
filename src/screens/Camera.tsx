@@ -76,6 +76,8 @@ export function Camera({ engine }: { engine: EngineApi }) {
             <Text style={[type.footnote, { color: 'rgba(255,255,255,0.75)' }]}>
               {state.status.startsWith('Test: ')
                 ? `Would do: ${state.status.slice(6)}`
+                : state.mode === 'air' && state.sign === 'point'
+                  ? 'Touching: the page follows your finger'
                 : flicks && state.sign === 'point'
                   ? 'Fingers up: flick for next video. Hand sideways: next photo'
                   : flicks && state.sign === 'peace'

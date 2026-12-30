@@ -55,8 +55,8 @@ fun classifyHand(px: FloatArray, py: FloatArray): HandShape {
         up == listOf(true, false, false, false) -> Gesture.SWIPE_UP to "point"
         up == listOf(true, true, false, false) && !thumbRaised -> Gesture.SWIPE_DOWN to "peace"
         // Any three or four raised fingers, the thumb included, whichever ones.
-        raised == 3 -> Gesture.SWIPE_LEFT to "three"
-        raised == 4 -> Gesture.SWIPE_RIGHT to "four"
+        raised == 3 -> Gesture.AUTO_SCROLL to "three"
+        raised == 4 -> Gesture.SWIPE_LEFT to "four"
         raised == 5 -> null to "open palm"
         fingers == 0 -> null to "fist"
         else -> null to "other"
@@ -66,10 +66,14 @@ fun classifyHand(px: FloatArray, py: FloatArray): HandShape {
 
 /**
  * Signs that work in each mode; the modes don't overlap. Flicks already scroll and flip photos, so in flicks mode
- * only like (thumbs up) and next/previous app (three, four fingers) stay. The open-palm pause isn't a pose; it works in both.
+ * only like (thumbs up), steady scrolling (three) and next app (four) stay. In air mode the raised index is the touch itself. The open-palm pause isn't a pose; it works in both.
  */
 fun signAllowed(mode: String, pose: Gesture?): Boolean =
-    mode != "flicks" || pose in setOf(Gesture.THUMBS_UP, Gesture.SWIPE_LEFT, Gesture.SWIPE_RIGHT)
+    when (mode) {
+        "flicks" -> pose in setOf(Gesture.THUMBS_UP, Gesture.AUTO_SCROLL, Gesture.SWIPE_LEFT)
+        "air" -> pose != Gesture.SWIPE_UP
+        else -> true
+    }
 
 /** Per finger (thumb..pinky): tip/PIP distance-from-wrist ratio and the bend at PIP and DIP, for tuning logs. */
 fun fingerReadout(px: FloatArray, py: FloatArray): String {
